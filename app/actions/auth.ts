@@ -58,3 +58,23 @@ export async function signOut() {
   await supabase.auth.signOut();
   redirect("/login");
 }
+
+export async function verifyResetOTP(email: string, token: string) {
+  const response = await apiClient.post("/auth/verify-reset-otp", { email, token });
+
+  if (response.error || response.detail) {
+    return { error: response.error || response.detail };
+  }
+
+  return { success: true };
+}
+
+export async function updatePassword(password: string, email: string) {
+  const response = await apiClient.post("/auth/update-password", { email, password });
+
+  if (response.error || response.detail) {
+    return { error: response.error || response.detail };
+  }
+
+  return { success: true };
+}

@@ -39,3 +39,9 @@ export async function renameFile(fileId: string, newName: string) {
   if (response.error || response.detail) return { error: response.error || response.detail };
   return { success: true };
 }
+
+export async function getAllSubjectFolders(subjectId: number) {
+  const response = await apiClient.get(`/explorer/folders/all?subjectId=${subjectId}`);
+  if (response.error || response.detail) return [];
+  return response;
+}
