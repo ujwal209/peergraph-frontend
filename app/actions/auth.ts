@@ -9,10 +9,11 @@ export async function login(formData: FormData) {
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
 
-  const response = await apiClient.post("/auth/login", { email, password });
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
 
-  if (response.error || (response.detail && typeof response.detail === "string")) {
-    return { error: response.error || response.detail };
+  if (error) {
+    return { error: error.message };
   }
 
   revalidatePath("/", "layout");
