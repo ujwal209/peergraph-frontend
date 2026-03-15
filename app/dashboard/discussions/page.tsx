@@ -653,7 +653,7 @@ export default function DiscussionsPage() {
                     <div className="flex flex-col items-center justify-center flex-1 opacity-50 py-32">
                         <Globe className="w-16 h-16 text-zinc-400 mb-4" />
                         <h3 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Explore Communities</h3>
-                        <p className="text-sm text-zinc-500">Select a course vector from the sidebar to dive in.</p>
+                        <p className="text-sm text-zinc-500">Select a subject from the sidebar to dive in.</p>
                     </div>
                 )}
             </div>

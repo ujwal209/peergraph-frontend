@@ -231,7 +231,7 @@ export default function AiAskPage() {
     const res = await updateSessionName(id, editSessionName);
     if (res.success) {
       setSessions(prev => prev.map(s => s.id === id ? { ...s, session_name: editSessionName } : s));
-      toast.success("Transmission renamed");
+      toast.success("Chat renamed");
     } else toast.error(res.error);
     setEditingSessionId(null);
   };
@@ -245,7 +245,7 @@ export default function AiAskPage() {
         setCurrentSessionId(null);
         setMessages([]);
       }
-      toast.success("Transmission purged");
+      toast.success("Chat deleted");
     } else toast.error(res.error);
   };
 
@@ -277,7 +277,7 @@ export default function AiAskPage() {
   };
 
   if (loadingChannels) return (
-    <div className="h-[calc(100dvh-130px)] lg:h-[calc(100vh-140px)] flex flex-col items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-[#00BC7D] mb-4" /><p className="text-xs font-bold uppercase tracking-widest animate-pulse">Initializing Neural Link...</p></div>
+    <div className="h-[calc(100dvh-130px)] lg:h-[calc(100vh-140px)] flex flex-col items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-[#00BC7D] mb-4" /><p className="text-xs font-bold uppercase tracking-widest animate-pulse">Loading AI Assistant...</p></div>
   );
 
   return (
@@ -295,12 +295,12 @@ export default function AiAskPage() {
       `}>
         <div className="p-4 sm:p-5 border-b border-border bg-background shrink-0">
           <h2 className="text-lg sm:text-xl font-black italic uppercase tracking-tighter flex items-center gap-2 text-foreground mb-4">
-            <BrainCircuit className="w-5 h-5 text-[#00BC7D]" /> AI Architect
+            <BrainCircuit className="w-5 h-5 text-[#00BC7D]" /> AI Tutor
           </h2>
           
           <div className="flex bg-zinc-100 dark:bg-zinc-900 rounded-xl p-1 mb-4">
             <button onClick={() => setSidebarTab('new')} className={`flex-1 flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-widest py-2 rounded-lg transition-colors ${sidebarTab === 'new' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
-              <Plus className="w-3.5 h-3.5" /> Vectors
+              <Plus className="w-3.5 h-3.5" /> Subjects
             </button>
             <button onClick={() => setSidebarTab('history')} className={`flex-1 flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-widest py-2 rounded-lg transition-colors ${sidebarTab === 'history' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
               <Clock className="w-3.5 h-3.5" /> History
@@ -410,7 +410,7 @@ export default function AiAskPage() {
               {messages.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center opacity-50 px-4">
                   <BrainCircuit className="w-12 h-12 sm:w-16 sm:h-16 mb-4 text-muted-foreground" />
-                  <h3 className="text-lg sm:text-xl font-black uppercase tracking-widest text-foreground">Neural Link Ready</h3>
+                  <h3 className="text-lg sm:text-xl font-black uppercase tracking-widest text-foreground">AI Chat Ready</h3>
                   <p className="text-xs sm:text-sm font-medium mt-2 max-w-sm text-muted-foreground">The AI is grounded in the syllabus for Unit {activeUnit.unit_number}. Ask about concepts, request summaries, or solve specific problems.</p>
                 </div>
               ) : (
@@ -487,7 +487,7 @@ export default function AiAskPage() {
           <div className="h-full flex flex-col items-center justify-center text-center p-8 opacity-50">
             <BrainCircuit className="w-12 h-12 sm:w-16 sm:h-16 text-muted-foreground mb-4" />
             <h3 className="text-xl sm:text-2xl font-black uppercase tracking-widest text-foreground">Awaiting Context</h3>
-            <p className="text-xs sm:text-sm mt-2 font-medium">Select a vector from the sidebar to initialize the AI.</p>
+            <p className="text-xs sm:text-sm mt-2 font-medium">Select a subject from the sidebar to start chat.</p>
           </div>
         )}
       </div>

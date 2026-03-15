@@ -4,69 +4,74 @@ import React, { useState, useEffect, useRef, memo } from "react";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { SearchableSelect } from "@/components/searchable-select";
-import { 
-  FileText, Send, User, Loader2, BookOpen, 
+import {
+  FileText, Send, User, Loader2, BookOpen,
   MessageSquare, Menu, X, Database, ChevronUp, FilePlus, CloudUpload,
-  Globe, Search, Copy, Check, RefreshCw, FileQuestion, Plus,
-  Folder, Clock, Edit2, Trash2, Library,ExternalLink 
+  Globe, Search, Copy, Check, RefreshCw, Plus,
+  Folder, Clock, Edit2, Trash2, Library, ExternalLink
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { usePersistedState } from "@/hooks/use-persisted-state";
 
-// --- MEMOIZED MESSAGE COMPONENT TO FIX EXTREME TYPING LAG ---
+// --- MEMOIZED MESSAGE COMPONENT ---
 const ChatMessage = memo(({ msg, index, isLast, copyToClipboard, copiedIndex, handleRegenerate }: any) => {
   return (
-    <div className={`flex gap-4 w-full ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-      {/* Avatar (Left side for AI) */}
+    <div className={`flex gap-3 w-full ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
       {msg.role === "assistant" && (
         <div className="w-8 h-8 rounded-full bg-[#00BC7D] flex items-center justify-center text-white shrink-0 mt-1 shadow-[0_0_15px_rgba(0,188,125,0.3)]">
-           <Library className="w-4 h-4" />
+          <Library className="w-4 h-4" />
         </div>
       )}
-      
-      {/* Message Bubble - WIDENED FULLY FOR AI */}
-      <div className={`flex flex-col min-w-0 ${msg.role === "user" ? "items-end max-w-[85%] sm:max-w-[70%]" : "items-start w-full sm:max-w-[95%] lg:max-w-[100%]"}`}>
-          <div className={`py-3 text-sm sm:text-base leading-relaxed w-full min-w-0 ${
-            msg.role === "user" 
-            ? "dark:bg-zinc-800 bg-gray-200 dark:text-zinc-100 text-gray-900 px-5 rounded-2xl rounded-tr-sm shadow-md inline-block w-auto" 
-            : "bg-transparent dark:text-zinc-200 text-gray-800 px-0"
-          }`}>
-              {msg.role === "user" ? (
-                  <div className="whitespace-pre-wrap break-words">{msg.content}</div>
-              ) : (
-                  <div className="prose dark:prose-invert max-w-none prose-p:leading-relaxed dark:prose-pre:bg-zinc-900/80 prose-pre:bg-gray-100 prose-pre:border dark:prose-pre:border-zinc-800/50 prose-pre:border-gray-200 prose-pre:shadow-sm prose-code:text-[#00BC7D] dark:prose-code:bg-[#00BC7D]/10 prose-code:bg-[#00BC7D]/5 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-md w-full break-words overflow-hidden">
-                      <ReactMarkdown>{msg.content}</ReactMarkdown>
-                  </div>
-              )}
-          </div>
 
-          {/* Assistant Action Buttons */}
-          {msg.role === "assistant" && (
-              <div className="flex items-center gap-1.5 mt-2">
-                  <button 
-                      onClick={() => copyToClipboard(msg.content, index)}
-                      className="p-1.5 dark:text-zinc-500 text-gray-400 dark:hover:text-zinc-300 hover:text-gray-700 dark:hover:bg-zinc-800/80 hover:bg-gray-200 rounded-lg transition-colors border border-transparent dark:hover:border-zinc-700 hover:border-gray-300"
-                      title="Copy"
-                  >
-                      {copiedIndex === index ? <Check className="w-3.5 h-3.5 text-[#00BC7D]" /> : <Copy className="w-3.5 h-3.5" />}
-                  </button>
-                  {isLast && (
-                      <button 
-                          onClick={handleRegenerate}
-                          className="p-1.5 dark:text-zinc-500 text-gray-400 dark:hover:text-zinc-300 hover:text-gray-700 dark:hover:bg-zinc-800/80 hover:bg-gray-200 rounded-lg transition-colors border border-transparent dark:hover:border-zinc-700 hover:border-gray-300"
-                          title="Regenerate"
-                      >
-                          <RefreshCw className="w-3.5 h-3.5" />
-                      </button>
-                  )}
-              </div>
+      <div className={`flex flex-col min-w-0 ${msg.role === "user" ? "items-end max-w-[85%] sm:max-w-[70%]" : "items-start w-full sm:max-w-[95%]"}`}>
+        <div className={`py-3 text-sm leading-relaxed w-full min-w-0 ${
+          msg.role === "user"
+            ? "dark:bg-zinc-800 bg-gray-200 dark:text-zinc-100 text-gray-900 px-4 rounded-2xl rounded-tr-sm shadow-sm inline-block w-auto"
+            : "bg-transparent dark:text-zinc-200 text-gray-800 px-0"
+        }`}>
+          {msg.role === "user" ? (
+            <div className="whitespace-pre-wrap break-words">{msg.content}</div>
+          ) : (
+            <div className="prose dark:prose-invert max-w-none prose-p:leading-relaxed dark:prose-pre:bg-zinc-900/80 prose-pre:bg-gray-100 prose-pre:border dark:prose-pre:border-zinc-800/50 prose-pre:border-gray-200 prose-code:text-[#00BC7D] dark:prose-code:bg-[#00BC7D]/10 prose-code:bg-[#00BC7D]/5 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-md w-full break-words overflow-x-auto">
+              <ReactMarkdown
+                remarkPlugins={[remarkMath, remarkGfm]}
+                rehypePlugins={[rehypeKatex]}
+              >
+                {msg.content}
+              </ReactMarkdown>
+            </div>
           )}
+        </div>
+
+        {msg.role === "assistant" && (
+          <div className="flex items-center gap-1.5 mt-2">
+            <button
+              onClick={() => copyToClipboard(msg.content, index)}
+              className="p-1.5 dark:text-zinc-500 text-gray-400 dark:hover:text-zinc-300 hover:text-gray-700 dark:hover:bg-zinc-800/80 hover:bg-gray-200 rounded-lg transition-colors"
+              title="Copy"
+            >
+              {copiedIndex === index ? <Check className="w-3.5 h-3.5 text-[#00BC7D]" /> : <Copy className="w-3.5 h-3.5" />}
+            </button>
+            {isLast && (
+              <button
+                onClick={handleRegenerate}
+                className="p-1.5 dark:text-zinc-500 text-gray-400 dark:hover:text-zinc-300 hover:text-gray-700 dark:hover:bg-zinc-800/80 hover:bg-gray-200 rounded-lg transition-colors"
+                title="Regenerate"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Avatar (Right side for User) */}
       {msg.role === "user" && (
-        <div className="w-8 h-8 rounded-full dark:bg-zinc-800 bg-gray-200 flex items-center justify-center dark:text-zinc-300 text-gray-600 shrink-0 mt-1 border dark:border-zinc-700 border-gray-300 shadow-sm">
+        <div className="w-8 h-8 rounded-full dark:bg-zinc-800 bg-gray-200 flex items-center justify-center dark:text-zinc-300 text-gray-600 shrink-0 mt-1 border dark:border-zinc-700 border-gray-300">
           <User className="w-4 h-4" />
         </div>
       )}
@@ -74,7 +79,6 @@ const ChatMessage = memo(({ msg, index, isLast, copyToClipboard, copiedIndex, ha
   );
 });
 ChatMessage.displayName = "ChatMessage";
-// -------------------------------------------------------------
 
 export default function DocumentIntelligencePage() {
   const [materials, setMaterials] = useState<any[]>([]);
@@ -84,11 +88,15 @@ export default function DocumentIntelligencePage() {
   const [taxonomy, setTaxonomy] = useState<any>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<any[]>([]);
-  const [context, setContext] = useState({ semesterId: "", subjectId: "", unitId: "" });
+  // Persisted: context filters survive page reloads
+  const [context, setContext] = usePersistedState("pdf-intel-context", { semesterId: "", subjectId: "", unitId: "" });
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showUploadForm, setShowUploadForm] = useState(false);
-  const [activeTab, setActiveTab] = useState<"library" | "history">("library");
+  // Persisted: remember which tab was active
+  const [activeTab, setActiveTab] = usePersistedState<"library" | "history">("pdf-intel-tab", "library");
+  // Persisted: remember last selected material by ID
+  const [lastMaterialId, setLastMaterialId] = usePersistedState<string | null>("pdf-intel-material", null);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
@@ -112,15 +120,20 @@ export default function DocumentIntelligencePage() {
 
   useEffect(() => { loadInitialData(); }, []);
   useEffect(() => { if (!isInitialLoading) loadMaterials(); }, [context.semesterId, context.subjectId, context.unitId]);
-
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, isChatting]);
-
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 250)}px`;
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`;
     }
   }, [input]);
+
+  // Close sidebar on escape key
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => { if (e.key === "Escape") setIsSidebarOpen(false); };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, []);
 
   async function loadInitialData() {
     setIsInitialLoading(true);
@@ -137,7 +150,15 @@ export default function DocumentIntelligencePage() {
     if (context.subjectId) url += `subject_id=${context.subjectId}&`;
     if (context.unitId) url += `unit_id=${context.unitId}`;
     const mats = await apiClient.get(url);
-    if (mats.materials) setMaterials(mats.materials);
+    if (mats.materials) {
+      setMaterials(mats.materials);
+      // Restore last selected material after load
+      setSelectedMaterial((prev: any) => {
+        if (prev) return prev; // already selected
+        const saved = mats.materials.find((m: any) => m.id === lastMaterialId);
+        return saved || null;
+      });
+    }
     setIsMaterialsLoading(false);
   }
 
@@ -152,25 +173,40 @@ export default function DocumentIntelligencePage() {
     setSessionId(null);
     setMessages([]);
     setInput("");
-    if (window.innerWidth < 1024) setIsSidebarOpen(false);
+    setIsSidebarOpen(false);
   };
 
   async function handleSelectSession(session: any) {
     setSessionId(session.id);
-    const matchedMat = materials.find(m => session.title?.includes(m.file_name));
-    if (matchedMat) setSelectedMaterial(matchedMat);
-    else if (!selectedMaterial && materials.length > 0) setSelectedMaterial(materials[0]);
+    
+    // Only attempt matching if materials have actually loaded
+    if (materials && materials.length > 0) {
+      const matchedMat = materials.find(m => session.title?.toLowerCase().includes(m.file_name.toLowerCase()));
+      if (matchedMat) {
+        setSelectedMaterial(matchedMat);
+        setLastMaterialId(matchedMat.id);
+      } else if (!selectedMaterial) {
+        // Fallback to first material if none selected, but only if we have them
+        setSelectedMaterial(materials[0]);
+        setLastMaterialId(materials[0].id);
+      }
+    }
 
     setIsChatting(true);
-    setMessages([]); 
-    const res = await apiClient.get(`/ai/sessions/${session.id}/messages`);
-    if (!res.error && res.messages) {
-         setMessages(res.messages.map((m: any) => ({ role: m.role, content: m.content })));
-    } else {
-         toast.error("Could not load chat history");
+    setMessages([]);
+    try {
+      const res = await apiClient.get(`/ai/sessions/${session.id}/messages`);
+      if (!res.error && res.messages) {
+        setMessages(res.messages.map((m: any) => ({ role: m.role, content: m.content })));
+      } else {
+        toast.error("Could not load chat history");
+      }
+    } catch (e) {
+      toast.error("Network error while loading chat");
+    } finally {
+      setIsChatting(false);
+      setIsSidebarOpen(false);
     }
-    setIsChatting(false);
-    if (window.innerWidth < 1024) setIsSidebarOpen(false);
   }
 
   async function renameSession(id: string, newTitle: string) {
@@ -199,15 +235,15 @@ export default function DocumentIntelligencePage() {
   }
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file || !context.subjectId || !context.semesterId) return toast.error("Context required");
-      setIsUploading(true);
-      const fd = new FormData();
-      fd.append("file", file); fd.append("branch_id", "1"); fd.append("semester_id", context.semesterId); fd.append("subject_id", context.subjectId);
-      const res = await apiClient.upload("/upload/pdf", fd);
-      if (res.success) { loadMaterials(); setShowUploadForm(false); toast.success("Uploaded!"); } else { toast.error("Upload failed"); }
-      setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+    const file = e.target.files?.[0];
+    if (!file || !context.subjectId || !context.semesterId) return toast.error("Select a semester and subject first");
+    setIsUploading(true);
+    const fd = new FormData();
+    fd.append("file", file); fd.append("branch_id", "1"); fd.append("semester_id", context.semesterId); fd.append("subject_id", context.subjectId);
+    const res = await apiClient.upload("/upload/pdf", fd);
+    if (res.success) { loadMaterials(); setShowUploadForm(false); toast.success("Uploaded!"); } else { toast.error("Upload failed"); }
+    setIsUploading(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   async function sendMessageToAPI(userMessage: string, history: any[]) {
@@ -216,8 +252,8 @@ export default function DocumentIntelligencePage() {
     if (!result.error && !result.detail) {
       setMessages(prev => [...prev, { role: "assistant", content: result.response }]);
       if (result.session_id && result.session_id !== sessionId) {
-          setSessionId(result.session_id);
-          loadSessions(); 
+        setSessionId(result.session_id);
+        loadSessions();
       }
     } else {
       setMessages(prev => [...prev, { role: "assistant", content: "Error processing request." }]);
@@ -258,395 +294,448 @@ export default function DocumentIntelligencePage() {
   const filterUnits = taxonomy?.units?.filter((u: any) => !context.subjectId || u.subject_id?.toString() === context.subjectId);
   const unitOptions = filterUnits?.map((u: any) => ({ value: u.id.toString(), label: `Unit ${u.unit_number}: ${u.unit_title}` })) || [];
 
-  // Apply Search Filter
   const filteredMaterials = materials.filter(m => m.file_name.toLowerCase().includes(searchQuery.toLowerCase()));
   const filteredSessions = sessions.filter(s => (s.title || "Untitled Chat").toLowerCase().includes(searchQuery.toLowerCase()));
 
   if (isInitialLoading) {
     return (
-      <div className="flex-1 h-[calc(100vh-80px)] dark:bg-[#09090b] bg-gray-50 flex items-center justify-center overflow-hidden">
-         <Loader2 className="w-8 h-8 text-[#00BC7D] animate-spin" />
+      <div className="fixed inset-x-0 top-16 bottom-16 md:bottom-0 flex items-center justify-center bg-background z-10">
+        <Loader2 className="w-8 h-8 text-[#00BC7D] animate-spin" />
       </div>
     );
   }
 
-  // ENTIRE LAYOUT IS LOCKED: h-[calc...], max-h-[calc...], overflow-hidden.
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100vh-80px)] max-h-[calc(100vh-80px)] w-full dark:bg-[#09090b] bg-white dark:text-zinc-100 text-gray-900 overflow-hidden font-sans relative">
-      
-      {/* Mobile Header */}
-      <div className="lg:hidden flex items-center justify-between p-4 dark:bg-zinc-950 bg-gray-50 border-b dark:border-zinc-800 border-gray-200 z-50 shrink-0">
-        <h2 className="text-lg font-bold flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-[#00BC7D]" /> Document Intel
-        </h2>
-        <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="dark:text-zinc-400 text-gray-600 dark:hover:text-white hover:text-gray-900">
-            {isSidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </Button>
-      </div>
+    // Fixed to viewport. bottom-16 on mobile clears the dashboard's
+    // bottom nav (md:hidden). On md+ it extends to bottom-0.
+    <div className="fixed inset-x-0 top-16 bottom-16 md:bottom-0 flex bg-background text-foreground overflow-hidden z-10">
+      {/* ── MOBILE OVERLAY ── */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-x-0 top-16 bottom-16 md:bottom-0 bg-black/60 z-30 lg:hidden backdrop-blur-sm"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
 
-      {/* Sidebar - STRICTLY fixed flex column */}
+      {/* ══════════════════════════════════════
+          SIDEBAR
+      ══════════════════════════════════════ */}
       <aside className={cn(
-        "fixed inset-0 lg:relative lg:inset-auto z-40 lg:z-10 w-full lg:w-[340px] xl:w-[360px] border-r dark:border-zinc-800/80 border-gray-200 flex flex-col dark:bg-[#09090b] bg-gray-50 transition-transform duration-300 transform shrink-0 h-full overflow-hidden",
-        isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        // Mobile: fixed between nav (top-16) and bottom nav (bottom-16)
+        "fixed top-16 left-0 bottom-16 md:bottom-0 z-40 w-[285px] sm:w-[310px] flex flex-col bg-background border-r border-border transition-transform duration-300 ease-in-out overflow-hidden",
+        // Desktop: always visible, relative in flow, full height
+        "lg:relative lg:top-0 lg:bottom-auto lg:h-full lg:z-10 lg:translate-x-0 lg:w-[300px] xl:w-[320px] lg:shrink-0",
+        // Mobile: slide in/out
+        isSidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
       )}>
-        {/* New Chat Button Area */}
-        <div className="p-4 border-b dark:border-zinc-800/50 border-gray-200 shrink-0 pt-16 lg:pt-4">
-          <Button 
-             onClick={startNewChat}
-             className="w-full dark:bg-zinc-900 bg-white border dark:border-zinc-800 border-gray-300 dark:hover:border-[#00BC7D]/50 hover:border-[#00BC7D] dark:hover:bg-zinc-800 hover:bg-gray-50 dark:text-zinc-100 text-gray-900 justify-start h-11 transition-all shadow-sm"
+
+        {/* Sidebar Header */}
+        <div className="flex items-center justify-between px-4 py-4 border-b border-border shrink-0 bg-background">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-[#00BC7D]/10 flex items-center justify-center">
+              <BookOpen className="w-4 h-4 text-[#00BC7D]" />
+            </div>
+            <span className="font-black uppercase tracking-tighter text-sm">Neural Library</span>
+          </div>
+          <button
+            onClick={() => setIsSidebarOpen(false)}
+            className="lg:hidden p-1.5 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
           >
-             <Plus className="w-4 h-4 mr-2 text-[#00BC7D]" />
-             New Intel Session
-          </Button>
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* Context & Upload Area */}
-        <div className="p-4 border-b dark:border-zinc-800/50 border-gray-200 space-y-4 shrink-0 dark:bg-zinc-950/30 bg-gray-100/50">
-            <div className="flex items-center justify-between">
-                <div className="text-xs dark:text-zinc-400 text-gray-500 font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                    <Database className="w-3.5 h-3.5" /> Study Context
+        {/* New Chat Button */}
+        <div className="px-3 py-3 border-b border-border shrink-0">
+          <button
+            onClick={startNewChat}
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border hover:border-[#00BC7D]/50 hover:bg-[#00BC7D]/5 text-sm font-bold transition-all text-foreground group"
+          >
+            <Plus className="w-4 h-4 text-[#00BC7D] group-hover:rotate-90 transition-transform duration-300" />
+            New Intel Session
+          </button>
+        </div>
+
+        {/* Context + Upload */}
+        <div className="px-3 py-3 border-b border-border space-y-3 shrink-0 bg-muted/30">
+          <div className="flex items-center justify-between">
+            <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest flex items-center gap-1.5">
+              <Database className="w-3 h-3" /> Study Context
+            </div>
+            <button
+              onClick={() => setShowUploadForm(!showUploadForm)}
+              className="text-[11px] text-[#00BC7D] font-bold flex items-center gap-1 hover:text-[#009e69] transition-colors"
+            >
+              {showUploadForm ? <ChevronUp className="w-3.5 h-3.5" /> : <FilePlus className="w-3.5 h-3.5" />}
+              {showUploadForm ? "Hide" : "Upload"}
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <SearchableSelect options={semesterOptions} value={context.semesterId} onValueChange={(val) => setContext(prev => ({ ...prev, semesterId: val, subjectId: "", unitId: "" }))} placeholder="Select Semester" className="h-9 text-sm rounded-lg" />
+            <SearchableSelect options={subjectOptions} value={context.subjectId} onValueChange={(val) => setContext(prev => ({ ...prev, subjectId: val, unitId: "" }))} placeholder="Select Subject" className="h-9 text-sm rounded-lg" disabled={!context.semesterId} />
+            <SearchableSelect options={unitOptions} value={context.unitId} onValueChange={(val) => setContext(prev => ({ ...prev, unitId: val }))} placeholder="Select Unit (optional)" className="h-9 text-sm rounded-lg" disabled={!context.subjectId} />
+          </div>
+
+          {showUploadForm && (
+            <div className="animate-in slide-in-from-top-2 duration-200">
+              <Button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading || !context.subjectId}
+                className="w-full bg-[#00BC7D] hover:bg-[#009e69] text-white font-bold text-sm h-10 rounded-lg transition-colors disabled:opacity-50"
+              >
+                {isUploading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CloudUpload className="w-4 h-4 mr-2" />}
+                {isUploading ? "Uploading..." : "Upload PDF"}
+              </Button>
+              <input type="file" ref={fileInputRef} className="hidden" accept=".pdf" onChange={handleFileUpload} />
+            </div>
+          )}
+        </div>
+
+        {/* Tabs */}
+        <div className="px-3 pt-3 pb-2 shrink-0">
+          <div className="flex bg-muted p-1 rounded-lg border border-border mb-2.5">
+            <button
+              onClick={() => { setActiveTab("library"); setSearchQuery(""); }}
+              className={cn("flex-1 text-[11px] font-bold py-1.5 rounded-md flex items-center justify-center gap-1.5 transition-all",
+                activeTab === "library" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+            >
+              <Folder className="w-3.5 h-3.5" /> Library
+            </button>
+            <button
+              onClick={() => { setActiveTab("history"); setSearchQuery(""); }}
+              className={cn("flex-1 text-[11px] font-bold py-1.5 rounded-md flex items-center justify-center gap-1.5 transition-all",
+                activeTab === "history" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+            >
+              <Clock className="w-3.5 h-3.5" /> History
+            </button>
+          </div>
+
+          {/* Search */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <input
+              type="text"
+              placeholder={`Search ${activeTab}...`}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-background border border-border rounded-lg pl-9 pr-4 py-2 text-sm text-foreground focus:outline-none focus:border-[#00BC7D]/50 focus:ring-1 focus:ring-[#00BC7D]/20 transition-all placeholder:text-muted-foreground"
+            />
+          </div>
+        </div>
+
+        {/* Scrollable list — min-h-0 is critical */}
+        <div className="flex-1 overflow-y-auto px-2 pb-4 min-h-0 custom-scrollbar">
+          {activeTab === "library" ? (
+            <div className="space-y-0.5">
+              {isMaterialsLoading ? (
+                <div className="flex justify-center py-8"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>
+              ) : filteredMaterials.length === 0 ? (
+                <div className="text-center py-10 rounded-xl border border-border bg-muted/30 mx-1 mt-1">
+                  <FileText className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
+                  <p className="text-muted-foreground text-xs font-medium">No documents found</p>
                 </div>
-                <button 
-                   onClick={() => setShowUploadForm(!showUploadForm)}
-                   className="text-xs text-[#00BC7D] font-semibold flex items-center gap-1 hover:text-[#009e69] transition-colors"
-                >
-                   {showUploadForm ? <ChevronUp className="w-3.5 h-3.5" /> : <FilePlus className="w-3.5 h-3.5" />}
-                   {showUploadForm ? "Hide" : "Upload"}
-                </button>
-            </div>
-            
-            <div className="space-y-2.5">
-                <SearchableSelect options={semesterOptions} value={context.semesterId} onValueChange={(val) => setContext(prev => ({ ...prev, semesterId: val, subjectId: "", unitId: "" }))} placeholder="Select Semester" className="h-10 text-sm rounded-lg dark:bg-zinc-900 bg-white dark:border-zinc-800 border-gray-300" />
-                <SearchableSelect options={subjectOptions} value={context.subjectId} onValueChange={(val) => setContext(prev => ({ ...prev, subjectId: val, unitId: "" }))} placeholder="Select Subject" className="h-10 text-sm rounded-lg dark:bg-zinc-900 bg-white dark:border-zinc-800 border-gray-300" disabled={!context.semesterId} />
-                <SearchableSelect options={unitOptions} value={context.unitId} onValueChange={(val) => setContext(prev => ({ ...prev, unitId: val }))} placeholder="Select Unit" className="h-10 text-sm rounded-lg dark:bg-zinc-900 bg-white dark:border-zinc-800 border-gray-300" disabled={!context.subjectId} />
-            </div>
-
-            {showUploadForm && (
-                <div className="pt-2 animate-in slide-in-from-top duration-200">
-                    <Button onClick={() => fileInputRef.current?.click()} disabled={isUploading || !context.subjectId} className="w-full bg-[#00BC7D] hover:bg-[#009e69] text-white font-bold text-sm h-11 rounded-lg transition-colors disabled:opacity-50">
-                        {isUploading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CloudUpload className="w-4.5 h-4.5 mr-2" />}
-                        {isUploading ? "Extracting Vectors..." : "Upload Document"}
-                    </Button>
-                    <input type="file" ref={fileInputRef} className="hidden" accept=".pdf" onChange={handleFileUpload} />
-                </div>
-            )}
-        </div>
-
-        {/* Tabs & Search Area */}
-        <div className="px-4 pt-4 pb-3 shrink-0">
-            <div className="flex dark:bg-zinc-900 bg-gray-200 p-1 rounded-lg border dark:border-zinc-800 border-gray-300 mb-3">
-                <button onClick={() => { setActiveTab("library"); setSearchQuery(""); }} className={cn("flex-1 text-xs font-semibold py-1.5 rounded-md flex items-center justify-center gap-2 transition-all", activeTab === "library" ? "dark:bg-zinc-800 bg-white dark:text-zinc-100 text-gray-900 shadow-sm" : "dark:text-zinc-500 text-gray-500 dark:hover:text-zinc-300 hover:text-gray-700")}>
-                    <Folder className="w-3.5 h-3.5" /> Library
-                </button>
-                <button onClick={() => { setActiveTab("history"); setSearchQuery(""); }} className={cn("flex-1 text-xs font-semibold py-1.5 rounded-md flex items-center justify-center gap-2 transition-all", activeTab === "history" ? "dark:bg-zinc-800 bg-white dark:text-zinc-100 text-gray-900 shadow-sm" : "dark:text-zinc-500 text-gray-500 dark:hover:text-zinc-300 hover:text-gray-700")}>
-                    <Clock className="w-3.5 h-3.5" /> History
-                </button>
-            </div>
-            {/* Live Filter Search Input */}
-            <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-zinc-500 text-gray-400" />
-                <input 
-                    type="text" 
-                    placeholder={`Search ${activeTab}...`}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full dark:bg-zinc-900 bg-white border dark:border-zinc-800 border-gray-300 rounded-lg pl-9 pr-4 py-2 text-sm dark:text-zinc-200 text-gray-900 focus:outline-none focus:border-[#00BC7D]/50 focus:ring-1 focus:ring-[#00BC7D]/20 transition-all dark:placeholder:text-zinc-600 placeholder:text-gray-400"
-                />
-            </div>
-        </div>
-
-        {/* MIN-H-0 is critical to prevent flex container from blowing out of viewport */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar px-3 pb-4 min-h-0">
-            {activeTab === "library" ? (
-                <div className="space-y-1">
-                    {isMaterialsLoading ? (
-                        <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin dark:text-zinc-500 text-gray-400" /></div>
-                    ) : filteredMaterials.length === 0 ? (
-                        <div className="text-center py-8 border dark:border-zinc-800/50 border-gray-200 rounded-xl dark:bg-zinc-900/30 bg-gray-50">
-                            <p className="dark:text-zinc-500 text-gray-500 text-sm">No documents found.</p>
-                        </div>
-                    ) : (
-                        filteredMaterials.map((mat) => (
-                        <div key={mat.id} className="relative group">
-                            <div
-                                onClick={() => {
-                                    if (editingMaterialId === mat.id) return;
-                                    setSelectedMaterial(mat);
-                                    startNewChat();
-                                }}
-                                className={`w-full cursor-pointer text-left flex items-start gap-3 px-3 py-3 rounded-xl transition-all ${
-                                    selectedMaterial?.id === mat.id && !sessionId
-                                    ? "dark:bg-zinc-800/80 bg-gray-200 dark:text-zinc-100 text-gray-900 border dark:border-zinc-700/50 border-gray-300 shadow-sm" 
-                                    : "dark:text-zinc-400 text-gray-600 dark:hover:bg-zinc-900 hover:bg-gray-100 dark:hover:text-zinc-200 hover:text-gray-900 border border-transparent"
-                                }`}
-                            >
-                                <FileText className={`w-5 h-5 mt-0.5 shrink-0 ${selectedMaterial?.id === mat.id && !sessionId ? "text-[#00BC7D]" : "dark:text-zinc-500 text-gray-400"}`} />
-                                <div className="flex flex-col overflow-hidden w-full pr-6">
-                                    {editingMaterialId === mat.id ? (
-                                        <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
-                                            <input 
-                                                autoFocus
-                                                value={editingMaterialName}
-                                                onChange={(e) => setEditingMaterialName(e.target.value)}
-                                                onKeyDown={(e) => e.key === 'Enter' && renameMaterial(mat.id, editingMaterialName)}
-                                                className="flex-1 dark:bg-zinc-950 bg-white border border-[#00BC7D]/50 text-sm rounded px-1.5 py-0.5 dark:text-zinc-100 text-gray-900 focus:outline-none"
-                                            />
-                                            <button onClick={(e) => { e.stopPropagation(); renameMaterial(mat.id, editingMaterialName); }} className="text-[#00BC7D]"><Check className="w-4 h-4"/></button>
-                                        </div>
-                                    ) : (
-                                        <span className="truncate text-sm font-medium">{mat.file_name}</span>
-                                    )}
-                                </div>
-                            </div>
-                            {/* Edit Button overlay */}
-                            {!editingMaterialId && (
-                                <button 
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setEditingMaterialId(mat.id);
-                                        setEditingMaterialName(mat.file_name);
-                                    }}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 opacity-0 group-hover:opacity-100 dark:text-zinc-500 text-gray-400 dark:hover:text-zinc-300 hover:text-gray-700 dark:hover:bg-zinc-700 hover:bg-gray-200 rounded-md transition-all"
-                                >
-                                    <Edit2 className="w-3.5 h-3.5" />
-                                </button>
-                            )}
-                        </div>
-                        ))
+              ) : filteredMaterials.map((mat) => (
+                <div key={mat.id} className="relative group">
+                  <div
+                    onClick={() => { if (editingMaterialId === mat.id) return; setSelectedMaterial(mat); setLastMaterialId(mat.id); startNewChat(); }}
+                    className={cn(
+                      "w-full cursor-pointer text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all",
+                      selectedMaterial?.id === mat.id && !sessionId
+                        ? "bg-[#00BC7D]/10 text-foreground border border-[#00BC7D]/20"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground border border-transparent"
                     )}
+                  >
+                    <FileText className={cn("w-4 h-4 shrink-0", selectedMaterial?.id === mat.id && !sessionId ? "text-[#00BC7D]" : "text-muted-foreground")} />
+                    <div className="flex flex-col overflow-hidden w-full pr-5">
+                      {editingMaterialId === mat.id ? (
+                        <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+                          <input
+                            autoFocus
+                            value={editingMaterialName}
+                            onChange={(e) => setEditingMaterialName(e.target.value)}
+                            onKeyDown={(e) => e.key === "Enter" && renameMaterial(mat.id, editingMaterialName)}
+                            className="flex-1 bg-background border border-[#00BC7D]/50 text-xs rounded px-1.5 py-0.5 text-foreground focus:outline-none"
+                          />
+                          <button onClick={(e) => { e.stopPropagation(); renameMaterial(mat.id, editingMaterialName); }} className="text-[#00BC7D]"><Check className="w-3.5 h-3.5" /></button>
+                        </div>
+                      ) : (
+                        <span className="truncate text-xs font-semibold">{mat.file_name}</span>
+                      )}
+                    </div>
+                  </div>
+                  {!editingMaterialId && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setEditingMaterialId(mat.id); setEditingMaterialName(mat.file_name); }}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-all"
+                    >
+                      <Edit2 className="w-3 h-3" />
+                    </button>
+                  )}
                 </div>
-            ) : (
-                <div className="space-y-1">
-                    {isSessionsLoading ? (
-                        <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin dark:text-zinc-500 text-gray-400" /></div>
-                    ) : filteredSessions.length === 0 ? (
-                        <div className="text-center py-8 border dark:border-zinc-800/50 border-gray-200 rounded-xl dark:bg-zinc-900/30 bg-gray-50">
-                            <p className="dark:text-zinc-500 text-gray-500 text-sm">No chat history found.</p>
-                        </div>
-                    ) : (
-                        filteredSessions.map((session) => (
-                        <div key={session.id} className="relative group">
-                            <div
-                                onClick={() => {
-                                    if (editingSessionId === session.id) return;
-                                    handleSelectSession(session);
-                                }}
-                                className={`w-full cursor-pointer text-left flex items-start gap-3 px-3 py-3 rounded-xl transition-all ${
-                                    sessionId === session.id 
-                                    ? "dark:bg-zinc-800/80 bg-gray-200 dark:text-zinc-100 text-gray-900 border dark:border-zinc-700/50 border-gray-300 shadow-sm" 
-                                    : "dark:text-zinc-400 text-gray-600 dark:hover:bg-zinc-900 hover:bg-gray-100 dark:hover:text-zinc-200 hover:text-gray-900 border border-transparent"
-                                }`}
-                            >
-                                <MessageSquare className={`w-4 h-4 mt-0.5 shrink-0 ${sessionId === session.id ? "text-[#00BC7D]" : "dark:text-zinc-500 text-gray-400"}`} />
-                                <div className="flex flex-col overflow-hidden w-full pr-14">
-                                    {editingSessionId === session.id ? (
-                                        <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
-                                            <input 
-                                                autoFocus
-                                                value={editingSessionTitle}
-                                                onChange={(e) => setEditingSessionTitle(e.target.value)}
-                                                onKeyDown={(e) => e.key === 'Enter' && renameSession(session.id, editingSessionTitle)}
-                                                className="flex-1 dark:bg-zinc-950 bg-white border border-[#00BC7D]/50 text-sm rounded px-1.5 py-0.5 dark:text-zinc-100 text-gray-900 focus:outline-none"
-                                            />
-                                            <button onClick={(e) => { e.stopPropagation(); renameSession(session.id, editingSessionTitle); }} className="text-[#00BC7D]"><Check className="w-4 h-4"/></button>
-                                        </div>
-                                    ) : (
-                                        <>
-                                            <span className="truncate text-sm font-medium">{session.title || "Untitled Chat"}</span>
-                                            <span className="text-[10px] dark:text-zinc-500 text-gray-400 mt-1">{new Date(session.created_at).toLocaleDateString()}</span>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-                            
-                            {/* Edit/Delete Actions */}
-                            {!editingSessionId && (
-                                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <button 
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setEditingSessionId(session.id);
-                                            setEditingSessionTitle(session.title || "Untitled Chat");
-                                        }}
-                                        className="p-1.5 dark:text-zinc-500 text-gray-400 dark:hover:text-zinc-300 hover:text-gray-700 dark:hover:bg-zinc-700 hover:bg-gray-200 rounded-md"
-                                    >
-                                        <Edit2 className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button 
-                                        onClick={(e) => { e.stopPropagation(); deleteSession(session.id); }}
-                                        className="p-1.5 text-red-500 hover:text-red-600 hover:bg-red-500/10 rounded-md"
-                                    >
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                        ))
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-0.5">
+              {isSessionsLoading ? (
+                <div className="flex justify-center py-8"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>
+              ) : filteredSessions.length === 0 ? (
+                <div className="text-center py-10 rounded-xl border border-border bg-muted/30 mx-1 mt-1">
+                  <MessageSquare className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
+                  <p className="text-muted-foreground text-xs font-medium">No chat history</p>
+                </div>
+              ) : filteredSessions.map((session) => (
+                <div key={session.id} className="relative group">
+                  <div
+                    onClick={() => { if (editingSessionId === session.id) return; handleSelectSession(session); }}
+                    className={cn(
+                      "w-full cursor-pointer text-left flex items-start gap-2.5 px-3 py-2.5 rounded-xl transition-all",
+                      sessionId === session.id
+                        ? "bg-[#00BC7D]/10 text-foreground border border-[#00BC7D]/20"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground border border-transparent"
                     )}
+                  >
+                    <MessageSquare className={cn("w-4 h-4 mt-0.5 shrink-0", sessionId === session.id ? "text-[#00BC7D]" : "text-muted-foreground")} />
+                    <div className="flex flex-col overflow-hidden w-full pr-12">
+                      {editingSessionId === session.id ? (
+                        <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+                          <input
+                            autoFocus
+                            value={editingSessionTitle}
+                            onChange={(e) => setEditingSessionTitle(e.target.value)}
+                            onKeyDown={(e) => e.key === "Enter" && renameSession(session.id, editingSessionTitle)}
+                            className="flex-1 bg-background border border-[#00BC7D]/50 text-xs rounded px-1.5 py-0.5 text-foreground focus:outline-none"
+                          />
+                          <button onClick={(e) => { e.stopPropagation(); renameSession(session.id, editingSessionTitle); }} className="text-[#00BC7D]"><Check className="w-3.5 h-3.5" /></button>
+                        </div>
+                      ) : (
+                        <>
+                          <span className="truncate text-xs font-semibold">{session.title || "Untitled Chat"}</span>
+                          <span className="text-[10px] text-muted-foreground mt-0.5">{new Date(session.created_at).toLocaleDateString()}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {!editingSessionId && (
+                    <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center opacity-0 group-hover:opacity-100 transition-opacity gap-0.5">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setEditingSessionId(session.id); setEditingSessionTitle(session.title || "Untitled Chat"); }}
+                        className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md"
+                      >
+                        <Edit2 className="w-3 h-3" />
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); deleteSession(session.id); }}
+                        className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-md"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
                 </div>
-            )}
+              ))}
+            </div>
+          )}
         </div>
       </aside>
 
-      {/* Main Chat Area - STRICTLY fixed flex column, min-w-0 prevents flex overflow */}
-      <main className="flex-1 flex flex-col h-full min-w-0 dark:bg-[#09090b] bg-white relative overflow-hidden">
-        
-        {/* Empty State */}
-        {!selectedMaterial ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-center p-8 relative h-full overflow-hidden">
-             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] sm:w-[500px] sm:h-[500px] bg-[#00BC7D]/5 blur-[100px] sm:blur-[150px] rounded-full pointer-events-none" />
-             <div className="relative z-10 flex flex-col items-center animate-in fade-in zoom-in duration-700">
-                <div className="w-20 h-20 sm:w-24 sm:h-24 dark:bg-zinc-900/60 bg-gray-50/80 backdrop-blur-2xl rounded-[2rem] flex items-center justify-center border dark:border-zinc-800/50 border-gray-200 mb-6 shadow-2xl group hover:border-[#00BC7D]/40 transition-all duration-500 hover:scale-105">
-                    <Library className="w-10 h-10 dark:text-zinc-600 text-gray-400 group-hover:text-[#00BC7D] transition-colors" />
-                </div>
-                <h3 className="text-3xl sm:text-4xl font-black italic uppercase tracking-tighter dark:text-white text-gray-900 mb-4">Neural Library</h3>
-                <p className="dark:text-zinc-500 text-gray-500 text-center max-w-[340px] leading-relaxed font-medium text-sm sm:text-base">
-                    Initialize a document cluster from the sidebar to start high-fidelity academic retrieval.
-                </p>
-             </div>
-          </div>
-        ) : (
-          <>
-            {/* Top Bar for Context */}
-            <header className="h-14 flex items-center justify-between px-4 sm:px-6 border-b dark:border-zinc-800/80 border-gray-200 dark:bg-[#09090b]/80 bg-white/80 backdrop-blur-md shrink-0 z-10">
-              <div className="flex items-center gap-3 overflow-hidden">
-                <FileText className="w-4 h-4 text-[#00BC7D] shrink-0" />
-                <h3 className="font-medium dark:text-zinc-200 text-gray-800 text-sm truncate">
-                  {selectedMaterial.file_name}
-                </h3>
-              </div>
-              <a 
-                 href={selectedMaterial.cloudinary_url} target="_blank" rel="noopener noreferrer"
-                 className="flex items-center gap-1.5 px-3 py-1.5 dark:bg-zinc-900 bg-gray-100 dark:hover:bg-zinc-800 hover:bg-gray-200 border dark:border-zinc-800 border-gray-300 rounded-lg text-xs font-medium transition-colors dark:text-zinc-400 text-gray-600 dark:hover:text-zinc-200 hover:text-gray-900 shrink-0"
-              >
-                 <ExternalLink className="w-3.5 h-3.5" />
-                 <span className="hidden sm:inline">Source PDF</span>
-              </a>
-            </header>
+      {/* ══════════════════════════════════════
+          MAIN CHAT AREA
+          Uses relative+absolute instead of flex height chain
+          so the inner height is always explicit and calculable.
+      ══════════════════════════════════════ */}
 
-            {/* Chat History List - MIN-H-0 is critical here to prevent pushing boundaries */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar px-4 sm:px-8 md:px-12 lg:px-16 pt-8 w-full min-h-0 z-0">
-              <div className="max-w-5xl mx-auto pb-4">
-                
-                {/* First-time greeting */}
-                {messages.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-24 text-center animate-in fade-in slide-in-from-bottom-8 duration-1000">
-                    <div className="w-14 h-14 dark:bg-zinc-900/60 bg-gray-100 backdrop-blur-md rounded-2xl flex items-center justify-center mb-5 border dark:border-zinc-800/60 border-gray-300 shadow-xl">
-                        <MessageSquare className="w-6 h-6 text-[#00BC7D]" />
-                    </div>
-                    <h4 className="text-xl font-bold dark:text-zinc-100 text-gray-900 mb-2 tracking-tight">System Synchronized</h4>
-                    <p className="dark:text-zinc-400 text-gray-500 text-sm max-w-md leading-relaxed">
-                        Currently interrogating <span className="text-[#00BC7D] font-semibold">{selectedMaterial.file_name}</span>. 
-                        Feel free to ask for complex explanations, data extraction, or detailed summaries.
-                    </p>
+
+      <main className="flex-1 relative min-w-0 bg-background overflow-hidden border-r border-border/10">
+        <div className="absolute inset-0 flex flex-col overflow-hidden">
+
+          {/* 1. TOP BAR — Explicit height, stays at top */}
+          <div className="h-14 sm:h-16 border-b border-border bg-background/80 backdrop-blur-md flex items-center px-4 shrink-0 z-30">
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              className="lg:hidden p-2 -ml-2 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            {selectedMaterial ? (
+              <div className="flex-1 flex items-center justify-between min-w-0 ml-1">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-[#00BC7D]/10 flex items-center justify-center shrink-0 border border-[#00BC7D]/20">
+                    <FileText className="w-4 h-4 text-[#00BC7D]" />
                   </div>
-                )}
-                
-                {/* Messages Mapping */}
-                {messages.map((msg, i) => (
-                  <ChatMessage 
-                      key={i} 
-                      msg={msg} 
-                      index={i} 
+                  <span className="font-bold text-sm truncate text-foreground">{selectedMaterial.file_name}</span>
+                </div>
+                <a
+                  href={selectedMaterial.cloudinary_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hidden sm:flex items-center gap-2 px-3.5 py-2 bg-muted hover:bg-muted/80 border border-border rounded-xl text-xs font-bold transition-all text-muted-foreground hover:text-foreground shrink-0 active:scale-95"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  View PDF
+                </a>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 ml-1">
+                <div className="w-8 h-8 rounded-xl bg-[#00BC7D]/10 flex items-center justify-center border border-[#00BC7D]/20">
+                  <Library className="w-4 h-4 text-[#00BC7D]" />
+                </div>
+                <span className="font-black uppercase tracking-tighter text-sm">Neural Matrix</span>
+              </div>
+            )}
+          </div>
+
+          {/* 2. CENTER AREA — Grows to fill space. 
+              Contains either Empty State or scrollable Messages. */}
+          <div className="flex-1 min-h-0 relative overflow-hidden">
+            {!selectedMaterial ? (
+              // Empty State
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 overflow-y-auto custom-scrollbar">
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#00BC7D]/5 blur-[120px] rounded-full pointer-events-none" />
+                <div className="relative z-10 flex flex-col items-center animate-in fade-in zoom-in duration-700 max-w-xs w-full">
+                  <div className="w-20 h-20 bg-muted rounded-[2rem] flex items-center justify-center border border-border mb-6 shadow-xl">
+                    <Library className="w-9 h-9 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-2xl sm:text-3xl font-black italic uppercase tracking-tighter mb-2">Neural Matrix</h3>
+                  <p className="text-muted-foreground text-sm leading-relaxed mb-6">
+                    Connect an intelligence node to begin interrogation.
+                  </p>
+                  <div className="w-full space-y-2 mb-8 lowercase font-bold tracking-tight">
+                    {[
+                      { step: "1", text: "Establish context in sidebar" },
+                      { step: "2", text: "Initialize target document" },
+                      { step: "3", text: "Commence interrogation" },
+                    ].map(({ step, text }) => (
+                      <div key={step} className="flex items-center gap-3 px-4 py-3 bg-muted/60 border border-border rounded-2xl text-left">
+                        <span className="w-5 h-5 rounded-full bg-[#00BC7D]/15 text-[#00BC7D] text-[10px] font-black flex items-center justify-center shrink-0">{step}</span>
+                        <span className="text-xs text-muted-foreground">{text}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => setIsSidebarOpen(true)}
+                    className="lg:hidden flex items-center gap-2 px-8 py-3.5 bg-[#00BC7D] text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-[#009e69] transition-all"
+                  >
+                    <Menu className="w-4 h-4" /> Open Sidebar
+                  </button>
+                </div>
+              </div>
+            ) : (
+              // Scrollable Message List (Absolute to prevent flex height bugs)
+              <div className="absolute inset-0 overflow-y-auto custom-scrollbar px-4 sm:px-8 lg:px-16 pt-6">
+                <div className="max-w-4xl mx-auto pb-4 space-y-6">
+                  {messages.length === 0 && (
+                    <div className="flex flex-col items-center justify-center py-20 text-center animate-in fade-in slide-in-from-bottom-8 duration-700">
+                      <div className="w-14 h-14 bg-muted rounded-[1.25rem] flex items-center justify-center mb-5 border border-border">
+                        <MessageSquare className="w-6 h-6 text-[#00BC7D]" />
+                      </div>
+                      <h4 className="text-xl font-black uppercase tracking-tighter mb-1">Protocol: Ready</h4>
+                      <p className="text-muted-foreground text-[10px] font-black uppercase tracking-widest opacity-60">
+                        Synchronized with <span className="text-[#00BC7D]">{selectedMaterial.file_name}</span>
+                      </p>
+                    </div>
+                  )}
+                  {messages.map((msg, i) => (
+                    <ChatMessage
+                      key={i}
+                      msg={msg}
+                      index={i}
                       isLast={i === messages.length - 1}
                       copyToClipboard={copyToClipboard}
                       copiedIndex={copiedIndex}
                       handleRegenerate={handleRegenerate}
-                  />
-                ))}
-                
-                {/* Typing Indicator */}
-                {isChatting && (
-                  <div className="flex gap-4 w-full animate-in fade-in duration-300 mb-6">
-                     <div className="w-8 h-8 rounded-full bg-[#00BC7D] flex items-center justify-center text-white shrink-0 mt-1 shadow-[0_0_15px_rgba(0,188,125,0.4)]">
-                         <Library className="w-4 h-4" />
-                     </div>
-                     <div className="flex items-center gap-2.5 px-6 py-4 dark:bg-zinc-900/40 bg-gray-100 border dark:border-zinc-800/60 border-gray-300 rounded-3xl rounded-tl-none backdrop-blur-md shadow-sm w-fit">
-                        <span className="text-[11px] font-black uppercase tracking-widest text-[#00BC7D] opacity-80">Synthesizing</span>
-                        <div className="flex gap-1.5">
-                            <div className="w-1.5 h-1.5 rounded-full bg-[#00BC7D] animate-bounce [animation-duration:800ms]" />
-                            <div className="w-1.5 h-1.5 rounded-full bg-[#00BC7D] animate-bounce [animation-duration:800ms] [animation-delay:200ms]" />
-                            <div className="w-1.5 h-1.5 rounded-full bg-[#00BC7D] animate-bounce [animation-duration:800ms] [animation-delay:400ms]" />
-                        </div>
-                     </div>
-                  </div>
-                )}
-                
-                {/* Auto-scroll anchor */}
-                <div ref={messagesEndRef} className="h-4" />
-              </div>
-            </div>
-
-            {/* Premium Input Bar - STRICTLY pinned to bottom */}
-            <div className="p-4 sm:px-8 sm:pb-8 sm:pt-4 dark:bg-gradient-to-t dark:from-[#09090b] dark:via-[#09090b] dark:to-transparent bg-white shrink-0 z-20">
-              <div className="max-w-4xl mx-auto relative">
-                <div className={cn(
-                    "flex flex-col dark:bg-zinc-900/70 bg-gray-50 backdrop-blur-3xl border transition-all duration-300 rounded-[2rem] shadow-[0_10px_40px_rgba(0,0,0,0.1)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.4)]",
-                    "dark:border-zinc-800 border-gray-300 focus-within:border-[#00BC7D]/40 focus-within:ring-4 focus-within:ring-[#00BC7D]/10 dark:focus-within:bg-zinc-900/90 focus-within:bg-white"
-                )}>
-                    <textarea 
-                        ref={textareaRef}
-                        placeholder="Message Neural Engine..."
-                        className="w-full bg-transparent border-none py-5 px-6 sm:px-8 dark:text-zinc-100 text-gray-900 dark:placeholder:text-zinc-500 placeholder:text-gray-400 text-base sm:text-lg focus:outline-none resize-none custom-scrollbar leading-relaxed"
-                        rows={1}
-                        value={input}
-                        onChange={(e) => setInput(e.target.value)}
-                        onKeyDown={handleKeyDown}
                     />
-                    
-                    {/* Bottom Action Bar inside Input */}
-                    <div className="flex items-center justify-between px-3 sm:px-5 pb-3 sm:pb-4 pt-1">
-                        <div className="flex items-center gap-2 sm:gap-3">
-                            <button 
-                                onClick={() => setIsWebSearchEnabled(!isWebSearchEnabled)}
-                                className={cn(
-                                    "flex items-center gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full text-[11px] sm:text-xs font-bold transition-all border",
-                                    isWebSearchEnabled 
-                                    ? "bg-[#00BC7D]/10 text-[#00BC7D] border-[#00BC7D]/30" 
-                                    : "dark:bg-zinc-800/40 bg-gray-200 dark:text-zinc-400 text-gray-600 border-transparent dark:hover:bg-zinc-800 hover:bg-gray-300 dark:hover:text-zinc-300 hover:text-gray-800"
-                                )}
-                            >
-                                <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                <span className="hidden sm:inline">Web Search</span>
-                            </button>
-                            <button 
-                                onClick={() => setIsDeepResearchEnabled(!isDeepResearchEnabled)}
-                                className={cn(
-                                    "flex items-center gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full text-[11px] sm:text-xs font-bold transition-all border",
-                                    isDeepResearchEnabled 
-                                    ? "bg-indigo-500/10 text-indigo-500 border-indigo-500/30" 
-                                    : "dark:bg-zinc-800/40 bg-gray-200 dark:text-zinc-400 text-gray-600 border-transparent dark:hover:bg-zinc-800 hover:bg-gray-300 dark:hover:text-zinc-300 hover:text-gray-800"
-                                )}
-                            >
-                                <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                <span className="hidden sm:inline">Deep Research</span>
-                            </button>
+                  ))}
+                  {isChatting && (
+                    <div className="flex gap-4 w-full animate-in fade-in duration-300">
+                      <div className="w-9 h-9 rounded-2xl bg-[#00BC7D] flex items-center justify-center text-white shrink-0 mt-1">
+                        <Library className="w-5 h-5" />
+                      </div>
+                      <div className="flex items-center gap-3 px-6 py-4 bg-muted border border-border rounded-3xl rounded-tl-sm w-fit">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-[#00BC7D]">Processing</span>
+                        <div className="flex gap-1">
+                          <div className="w-1.5 h-1.5 rounded-full bg-[#00BC7D] animate-bounce [animation-duration:800ms]" />
+                          <div className="w-1.5 h-1.5 rounded-full bg-[#00BC7D] animate-bounce [animation-duration:800ms] [animation-delay:200ms]" />
+                          <div className="w-1.5 h-1.5 rounded-full bg-[#00BC7D] animate-bounce [animation-duration:800ms] [animation-delay:400ms]" />
                         </div>
-
-                        <button 
-                            onClick={handleSendMessage}
-                            disabled={isChatting || !input.trim()}
-                            className={cn(
-                                "w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all shrink-0",
-                                input.trim() 
-                                ? "bg-[#00BC7D] text-white hover:scale-105 active:scale-95 shadow-[0_0_15px_rgba(0,188,125,0.3)]" 
-                                : "dark:bg-zinc-800 bg-gray-300 dark:text-zinc-600 text-gray-500 cursor-not-allowed"
-                            )}
-                        >
-                            <Send className="w-4 h-4 sm:w-5 sm:h-5 ml-0.5" />
-                        </button>
+                      </div>
                     </div>
-                </div>
-                <div className="text-center mt-3 sm:mt-4">
-                    <span className="text-[10px] dark:text-zinc-600 text-gray-400 uppercase tracking-widest font-semibold">
-                        AI CAN MAKE MISTAKES. VERIFY IMPORTANT DATA.
-                    </span>
+                  )}
+                  <div ref={messagesEndRef} className="h-6" />
                 </div>
               </div>
+            )}
+          </div>
+
+          {/* 3. FOOTER AREA — Input Bar (Visible only when material selected) */}
+          {selectedMaterial && (
+            <div className="shrink-0 px-4 pb-4 pt-2 sm:px-8 sm:pb-8 bg-gradient-to-t from-background via-background/95 to-transparent z-20">
+              <div className="max-w-4xl mx-auto">
+                <div className={cn(
+                  "flex flex-col bg-background border border-border rounded-[1.5rem] shadow-2xl transition-all duration-300",
+                  "focus-within:border-[#00BC7D]/50 focus-within:ring-4 focus-within:ring-[#00BC7D]/5"
+                )}>
+                  <textarea
+                    ref={textareaRef}
+                    placeholder="Request intelligence..."
+                    className="w-full bg-transparent border-none py-5 px-6 text-foreground placeholder:text-muted-foreground/30 text-base focus:outline-none resize-none custom-scrollbar leading-relaxed"
+                    rows={1}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                  />
+                  <div className="flex items-center justify-between px-4 pb-4 pt-0 gap-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setIsWebSearchEnabled(!isWebSearchEnabled)}
+                        className={cn(
+                          "flex items-center gap-2 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border",
+                          isWebSearchEnabled
+                            ? "bg-[#00BC7D]/10 text-[#00BC7D] border-[#00BC7D]/30"
+                            : "bg-muted text-muted-foreground border-transparent hover:text-foreground hover:bg-muted/80"
+                        )}
+                      >
+                        <Globe className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Web</span>
+                      </button>
+                      <button
+                        onClick={() => setIsDeepResearchEnabled(!isDeepResearchEnabled)}
+                        className={cn(
+                          "flex items-center gap-2 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border",
+                          isDeepResearchEnabled
+                            ? "bg-blue-500/10 text-blue-400 border-blue-500/30"
+                            : "bg-muted text-muted-foreground border-transparent hover:text-foreground hover:bg-muted/80"
+                        )}
+                      >
+                        <Search className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Research</span>
+                      </button>
+                    </div>
+                    <button
+                      onClick={handleSendMessage}
+                      disabled={isChatting || !input.trim()}
+                      className={cn(
+                        "w-11 h-11 rounded-2xl flex items-center justify-center transition-all shrink-0",
+                        input.trim()
+                          ? "bg-[#00BC7D] text-white hover:scale-110 active:scale-90 shadow-lg shadow-[#00BC7D]/40"
+                          : "bg-muted text-muted-foreground cursor-not-allowed"
+                      )}
+                    >
+                      <Send className="w-5 h-5 ml-0.5" />
+                    </button>
+                  </div>
+                </div>
+                <p className="text-center mt-3 text-[9px] text-muted-foreground uppercase font-black tracking-[0.2em] opacity-30">
+                  Verify Critical Data — Neural Intelligence
+                </p>
+              </div>
             </div>
-          </>
-        )}
+          )}
+        </div>
       </main>
+
+
     </div>
   );
 }

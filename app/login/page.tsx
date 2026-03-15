@@ -1,97 +1,84 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { 
-  Library, 
-  Mail, 
-  Lock
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Library, Mail, Lock, Eye, EyeOff, ArrowRight, BookOpen, Users, Bot } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
-
 import { login } from "@/app/actions/auth";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect } from "react";
+
+const features = [
+  { icon: Bot, text: "Chat with your notes using AI" },
+  { icon: Users, text: "Join live study sessions" },
+  { icon: BookOpen, text: "Track your curriculum progress" },
+];
 
 function LoginContent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const message = searchParams.get("message");
 
   useEffect(() => {
-    if (message) {
-      toast.info(message);
-    }
-  }, [message]);
+    const message = searchParams.get("message");
+    if (message) toast.info(message);
+  }, [searchParams]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!email || !password) {
-      toast.error("Please fill in all fields");
-      return;
-    }
-
+    if (!email || !password) { toast.error("Please fill in all fields"); return; }
     setLoading(true);
-
     try {
-      const formData = new FormData();
-      formData.append("email", email);
-      formData.append("password", password);
-
-      const result = await login(formData);
-
-      if (result?.error) {
-        toast.error(result.error);
-        setLoading(false); // Stop loading only on actual error
-      } else {
-        toast.success("Identity Verified. Accessing Hub...");
-        // Do NOT set loading to false here. Keep the button spinning while Next.js transitions the page!
-      }
+      const fd = new FormData();
+      fd.append("email", email);
+      fd.append("password", password);
+      const result = await login(fd);
+      if (result?.error) { toast.error(result.error); setLoading(false); }
+      else toast.success("Welcome back!");
     } catch (error: any) {
-      // FIX: Next.js throws a special 'NEXT_REDIRECT' error to trigger page changes. 
-      // We must catch it and re-throw it so the redirect actually happens!
-      if (error?.message?.includes("NEXT_REDIRECT") || error?.digest?.includes("NEXT_REDIRECT")) {
-        throw error; 
-      }
-      
-      console.error(error);
-      toast.error("Failed to verify identity");
+      if (error?.message?.includes("NEXT_REDIRECT") || error?.digest?.includes("NEXT_REDIRECT")) throw error;
+      toast.error("Something went wrong. Please try again.");
       setLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row overflow-hidden">
-      {/* Left Side: Branding & Experience */}
-      <div className="relative hidden md:flex md:w-[60%] bg-zinc-950 items-center justify-center p-12 overflow-hidden">
-        {/* Background Image with Overlay */}
-        <div className="absolute inset-0">
-          <img 
-            src="https://images.unsplash.com/photo-1523050335102-c6744729ea2a?q=80&w=2000" 
-            alt="Campus Library" 
-            className="w-full h-full object-cover opacity-20 grayscale"
-          />
-          <div className="absolute inset-0 bg-gradient-to-tr from-[#00BC7D]/10 via-background/80 to-background" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,var(--background)_100%)] opacity-80" />
-        </div>
+      
+      {/* ── LEFT PANEL ── */}
+      <div className="relative hidden md:flex md:w-[55%] bg-zinc-950 items-center justify-center p-12 overflow-hidden">
+        {/* Background image */}
+        <img
+          src="https://images.unsplash.com/photo-1523050335102-c6744729ea2a?q=80&w=2000"
+          alt="Students studying"
+          className="absolute inset-0 w-full h-full object-cover opacity-15 grayscale"
+        />
+        {/* Gradients */}
+        <div className="absolute inset-0 bg-gradient-to-br from-[#00BC7D]/15 via-zinc-950/80 to-zinc-950" />
+        <div className="absolute top-1/3 right-0 w-[400px] h-[400px] bg-[#00BC7D]/10 rounded-full blur-[120px] pointer-events-none" />
+        {/* Dot grid */}
+        <div
+          className="absolute inset-0 opacity-[0.04]"
+          style={{
+            backgroundImage: "radial-gradient(rgba(255,255,255,0.8) 1px, transparent 1px)",
+            backgroundSize: "28px 28px",
+          }}
+        />
 
-        <div className="relative z-10 max-w-xl text-center md:text-left" >
-          <motion.div 
+        <div className="relative z-10 max-w-lg">
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex items-center justify-center md:justify-start gap-4 mb-16"
+            className="flex items-center gap-3 mb-16"
           >
-            <div className="w-12 h-12 border-2 border-[#00BC7D]/30 rounded-full flex items-center justify-center text-[#00BC7D] bg-background/50 shadow-[0_0_20px_rgba(0,188,125,0.3)]" >
-              <Library className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-xl bg-[#00BC7D] flex items-center justify-center text-white shadow-[0_0_20px_rgba(0,188,125,0.4)]">
+              <Library className="w-5 h-5" />
             </div>
-            <span className="text-3xl font-black tracking-tighter uppercase text-foreground" >peergraph</span>
+            <span className="text-2xl font-black tracking-tighter uppercase text-white">PeerGraph</span>
           </motion.div>
 
           <motion.div
@@ -99,18 +86,21 @@ function LoginContent() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
           >
-            <h1 className="text-6xl md:text-7xl font-black tracking-tighter leading-[0.9] text-foreground mb-10 uppercase" >
-              Resume <br /> <span className="text-[#00BC7D]" >Sequence.</span>
+            <h1 className="text-6xl md:text-7xl font-black tracking-tighter leading-[0.9] text-white mb-6 uppercase">
+              Good to have<br />
+              <span className="text-[#00BC7D]">you back.</span>
             </h1>
-            <p className="text-xl text-muted-foreground font-medium leading-relaxed mb-12 max-w-lg mx-auto md:mx-0" >
-              Re-enter the intelligence network, access your fragmented data, and continue your collaborative academic journey.
+            <p className="text-lg text-zinc-400 font-medium leading-relaxed mb-12 max-w-md">
+              Your study materials, AI assistant, and classmates are all waiting. Sign in and pick up right where you left off.
             </p>
 
-            <div className="flex flex-wrap gap-4 justify-center md:justify-start opacity-40" >
-              {["Active Nodes", "Live Canvas", "Verified Registry"].map((text, i) => (
-                <div key={i} className="flex items-center gap-2 px-4 py-1.5 border border-border rounded-full text-[10px] font-black uppercase tracking-widest" >
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#00BC7D]" />
-                  {text}
+            <div className="space-y-4">
+              {features.map(({ icon: Icon, text }, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#00BC7D]/15 border border-[#00BC7D]/25 flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4 text-[#00BC7D]" />
+                  </div>
+                  <span className="text-sm font-medium text-zinc-300">{text}</span>
                 </div>
               ))}
             </div>
@@ -118,70 +108,107 @@ function LoginContent() {
         </div>
       </div>
 
-      {/* Right Side: Login Form */}
-      <div className="flex-1 flex flex-col items-center justify-center p-8 md:p-20 relative bg-background" >
-        <div className="absolute top-8 right-8 flex items-center gap-4" >
+      {/* ── RIGHT PANEL (Form) ── */}
+      <div className="flex-1 flex flex-col items-center justify-center p-8 md:p-16 relative bg-background">
+        <div className="absolute top-6 right-6 flex items-center gap-3">
           <ThemeToggle />
         </div>
 
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
+        {/* Mobile logo */}
+        <div className="flex md:hidden items-center gap-2.5 mb-10">
+          <div className="w-9 h-9 rounded-xl bg-[#00BC7D] flex items-center justify-center text-white">
+            <Library className="w-4.5 h-4.5" />
+          </div>
+          <span className="text-xl font-black tracking-tighter uppercase">PeerGraph</span>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
           className="w-full max-w-md"
         >
-          <div className="mb-12 text-center md:text-left" >
-            <h2 className="text-4xl font-black tracking-tighter uppercase mb-2 text-foreground" >Sign In</h2>
-            <p className="text-muted-foreground font-medium italic" >New to the network? <Link href="/signup" className="text-[#00BC7D] font-bold hover:underline" >Register Hub</Link></p>
+          <div className="mb-10">
+            <h2 className="text-3xl font-black tracking-tighter mb-2 text-foreground">Sign in</h2>
+            <p className="text-muted-foreground text-sm">
+              Don't have an account?{" "}
+              <Link href="/signup" className="text-[#00BC7D] font-semibold hover:underline">
+                Create one free
+              </Link>
+            </p>
           </div>
 
-          <form className="space-y-8" onSubmit={handleLogin} >
-            <div className="space-y-4" >
-              <div className="relative group" >
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-[#00BC7D] transition-colors" />
-                <input 
-                  type="email" 
-                  placeholder="Network Identity (Email)" 
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-background border border-border rounded-2xl py-4 pl-12 pr-4 text-sm font-bold tracking-wider outline-none focus:border-[#00BC7D] focus:ring-1 focus:ring-[#00BC7D] transition-all shadow-sm"
-                  disabled={loading}
-                />
-              </div>
-
-              <div className="relative group" >
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-[#00BC7D] transition-colors" />
-                <input 
-                  type="password" 
-                  placeholder="Sequence Key (Password)" 
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-background border border-border rounded-2xl py-4 pl-12 pr-4 text-sm font-bold tracking-wider outline-none focus:border-[#00BC7D] focus:ring-1 focus:ring-[#00BC7D] transition-all shadow-sm"
-                  disabled={loading}
-                />
-              </div>
+          <form className="space-y-5" onSubmit={handleLogin}>
+            {/* Email */}
+            <div className="relative group">
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-muted-foreground group-focus-within:text-[#00BC7D] transition-colors" />
+              <input
+                type="email"
+                placeholder="Your email address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-background border border-border rounded-xl py-3.5 pl-11 pr-4 text-sm outline-none focus:border-[#00BC7D] focus:ring-2 focus:ring-[#00BC7D]/15 transition-all placeholder:text-muted-foreground/60"
+                disabled={loading}
+              />
             </div>
 
-            <div className="flex items-center justify-between px-2" >
-              <label className="flex items-center gap-2 cursor-pointer group" >
-                <input type="checkbox" className="w-4 h-4 rounded border-border text-[#00BC7D] focus:ring-[#00BC7D] bg-background" />
-                <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground group-hover:text-foreground transition-colors" >Keep Session Active</span>
+            {/* Password */}
+            <div className="relative group">
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-muted-foreground group-focus-within:text-[#00BC7D] transition-colors" />
+              <input
+                type={showPassword ? "text" : "password"}
+                placeholder="Your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-background border border-border rounded-xl py-3.5 pl-11 pr-12 text-sm outline-none focus:border-[#00BC7D] focus:ring-2 focus:ring-[#00BC7D]/15 transition-all placeholder:text-muted-foreground/60"
+                disabled={loading}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+
+            {/* Remember + Forgot */}
+            <div className="flex items-center justify-between">
+              <label className="flex items-center gap-2 cursor-pointer group">
+                <input
+                  type="checkbox"
+                  className="w-4 h-4 rounded border-border accent-[#00BC7D] cursor-pointer"
+                />
+                <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors">Remember me</span>
               </label>
-              <Link href="/forgot-password" className="text-[10px] font-bold uppercase tracking-widest text-[#00BC7D] hover:underline">Forgot Key?</Link>
+              <Link href="/forgot-password" className="text-xs text-[#00BC7D] font-semibold hover:underline">
+                Forgot password?
+              </Link>
             </div>
 
-            <Button 
+            {/* Submit */}
+            <button
               type="submit"
-              className="w-full bg-[#00BC7D] hover:bg-[#00BC7D]/90 text-white rounded-2xl h-16 text-sm font-black uppercase tracking-[0.2em] shadow-[0_0_20px_rgba(0,188,125,0.3)] hover:scale-105 transition-all border-none"
               disabled={loading}
+              className="w-full flex items-center justify-center gap-2 bg-[#00BC7D] hover:bg-[#009e69] text-white rounded-xl py-3.5 text-sm font-bold transition-all hover:shadow-[0_6px_24px_rgba(0,188,125,0.35)] hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed disabled:scale-100"
             >
-              {loading ? "Verifying..." : "Initialize Session"}
-            </Button>
+              {loading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Signing in…
+                </>
+              ) : (
+                <>Sign in <ArrowRight className="w-4 h-4" /></>
+              )}
+            </button>
           </form>
 
-          {/* Institutional Note */}
-          <div className="mt-12 p-6 rounded-2xl bg-[#00BC7D]/5 border border-[#00BC7D]/20" >
-            <p className="text-[10px] font-black uppercase tracking-widest text-[#00BC7D] text-center leading-relaxed" >
-              Ensure you are connecting via a secure institutional node for full repository access.
+          <div className="mt-8 p-4 rounded-xl bg-muted/50 border border-border">
+            <p className="text-xs text-muted-foreground text-center leading-relaxed">
+              By signing in, you agree to our{" "}
+              <a href="#" className="text-foreground hover:text-[#00BC7D] transition-colors">Terms of Service</a>{" "}
+              and{" "}
+              <a href="#" className="text-foreground hover:text-[#00BC7D] transition-colors">Privacy Policy</a>.
             </p>
           </div>
         </motion.div>
@@ -192,8 +219,12 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-[#00BC7D]/30 border-t-[#00BC7D] rounded-full animate-spin" />
+      </div>
+    }>
       <LoginContent />
     </Suspense>
-  )
+  );
 }

@@ -60,7 +60,7 @@ export default function SessionsPage() {
       toast.error(res.error);
       setIsStartingSession(null);
     } else {
-      toast.success("Protocol Override: Hub is now LIVE.");
+      toast.success("Your session is now LIVE.");
       router.push(res.meeting_link);
     }
   };
@@ -91,7 +91,7 @@ export default function SessionsPage() {
     return (
       <div className="h-[calc(100dvh-130px)] flex flex-col items-center justify-center">
         <Loader2 className="w-10 h-10 animate-spin text-[#00BC7D] mb-4" />
-        <p className="text-xs font-bold uppercase tracking-widest animate-pulse">Scanning Network Hubs...</p>
+        <p className="text-xs font-bold uppercase tracking-widest animate-pulse">Loading study sessions...</p>
       </div>
     );
   }
@@ -103,17 +103,17 @@ export default function SessionsPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-border pb-8">
         <div>
           <h1 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter text-foreground mb-2 flex items-center gap-3">
-            Network Hubs
+            Study Sessions
           </h1>
           <p className="text-muted-foreground font-medium max-w-xl leading-relaxed">
-            Discover, schedule, and join live peer-to-peer learning environments. 
+            Join live study sessions or schedule your own to learn with peers. 
           </p>
         </div>
         <Link 
           href="/dashboard/sessions/create"
           className="flex items-center justify-center gap-2 px-6 py-3.5 bg-[#00BC7D] text-white rounded-2xl font-black uppercase tracking-widest text-[11px] hover:bg-[#00BC7D]/90 transition-all shadow-[0_0_20px_rgba(0,188,125,0.2)] hover:shadow-[0_0_30px_rgba(0,188,125,0.4)] active:scale-95 shrink-0"
         >
-          <Plus className="w-4 h-4" /> Initialize Protocol
+          <Plus className="w-4 h-4" /> Create Session
         </Link>
       </div>
 
@@ -123,10 +123,10 @@ export default function SessionsPage() {
         {/* Main Tabs */}
         <div className="flex bg-background border border-border rounded-2xl p-1 overflow-x-auto custom-scrollbar shrink-0">
           <button onClick={() => setTab("all")} className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-colors whitespace-nowrap ${tab === "all" ? "bg-foreground text-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-            <Radio className="w-3.5 h-3.5" /> All Hubs
+            <Radio className="w-3.5 h-3.5" /> All Sessions
           </button>
           <button onClick={() => setTab("mine")} className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-colors whitespace-nowrap ${tab === "mine" ? "bg-foreground text-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-            <Users className="w-3.5 h-3.5" /> My Broadcasts
+            <Users className="w-3.5 h-3.5" /> My Sessions
           </button>
         </div>
 
@@ -158,8 +158,8 @@ export default function SessionsPage() {
       {filteredSessions.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 opacity-50 text-center px-4">
           <Radio className="w-16 h-16 text-muted-foreground mb-4" />
-          <h3 className="text-xl font-black uppercase tracking-widest text-foreground">Silence on the Network</h3>
-          <p className="text-sm mt-2 font-medium">No transmissions match your current parameters.</p>
+          <h3 className="text-xl font-black uppercase tracking-widest text-foreground">No sessions found</h3>
+          <p className="text-sm mt-2 font-medium">No one is studying right now with these filters.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -255,7 +255,7 @@ export default function SessionsPage() {
                     </Link>
                   ) : isEnded ? (
                     <button disabled className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-900 text-muted-foreground font-black uppercase tracking-widest text-[10px] cursor-not-allowed">
-                      Transmission Concluded
+                      Session Ended
                     </button>
                   ) : isHost ? (
                     <button 
@@ -264,7 +264,7 @@ export default function SessionsPage() {
                       className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-[#00BC7D] text-white font-black uppercase tracking-widest text-[10px] hover:bg-[#00BC7D]/90 transition-all shadow-[0_0_15px_rgba(0,188,125,0.2)]"
                     >
                       {isStartingSession === session.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Radio className="w-4 h-4" />}
-                      Override: Start Now
+                      Start Now
                     </button>
                   ) : sessionPast ? (
                      <button disabled className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-900 text-muted-foreground font-black uppercase tracking-widest text-[10px] cursor-not-allowed">

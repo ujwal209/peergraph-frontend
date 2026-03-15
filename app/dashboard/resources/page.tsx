@@ -9,6 +9,7 @@ import {
 import { apiClient } from "@/lib/api-client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { usePersistedState } from "@/hooks/use-persisted-state";
 
 // ============================================================================
 // CUSTOM ATTRACTIVE DROPDOWN COMPONENT
@@ -140,7 +141,7 @@ function SubjectResources({ subjectId }: { subjectId: number }) {
         ) : contents.folders.length === 0 && contents.files.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-32 text-zinc-400 dark:text-zinc-600">
             <Folder className="w-10 h-10 mb-3 opacity-50" />
-            <p className="text-xs font-bold uppercase tracking-widest">Directory Empty</p>
+             <p className="text-xs font-bold uppercase tracking-widest">This folder is empty</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -170,15 +171,15 @@ function SubjectResources({ subjectId }: { subjectId: number }) {
 // MAIN PAGE COMPONENT
 // ============================================================================
 export default function CurriculumPage() {
-  const [expandedSubject, setExpandedSubject] = useState<string | null>(null);
+  const [expandedSubject, setExpandedSubject] = usePersistedState<string | null>("resources-expanded", null);
   const [curriculumData, setCurriculumData] = useState<any[]>([]);
   const [taxonomy, setTaxonomy] = useState({ branches: [], semesters: [], subjects: [] });
   const [loading, setLoading] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [branchId, setBranchId] = useState<number | "">("");
-  const [semesterId, setSemesterId] = useState<number | "">("");
-  const [subjectId, setSubjectId] = useState<number | "">("");
+  const [branchId, setBranchId] = usePersistedState<number | "">("resources-branch", "");
+  const [semesterId, setSemesterId] = usePersistedState<number | "">("resources-semester", "");
+  const [subjectId, setSubjectId] = usePersistedState<number | "">("resources-subject", "");
 
   useEffect(() => {
     async function loadData() {
@@ -278,7 +279,7 @@ export default function CurriculumPage() {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center w-full">
          <Loader2 className="w-10 h-10 text-[#00BC7D] animate-spin mb-4" />
-         <p className="text-zinc-500 font-bold uppercase tracking-widest text-xs animate-pulse">Initializing Interface...</p>
+         <p className="text-zinc-500 font-bold uppercase tracking-widest text-xs animate-pulse">Loading resources…</p>
       </div>
     );
   }
@@ -298,13 +299,13 @@ export default function CurriculumPage() {
         <div className="relative z-10 mb-10 text-center md:text-left flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#00BC7D]/10 border border-[#00BC7D]/20 text-[#00BC7D] text-[10px] font-black uppercase tracking-widest mb-5">
-                <Library className="w-3.5 h-3.5" /> Intelligence Matrix
+                <Library className="w-3.5 h-3.5" /> Resources
               </div>
               <h1 className="text-4xl sm:text-5xl md:text-6xl font-black uppercase tracking-tighter text-zinc-900 dark:text-white mb-3">
                 Curriculum <span className="text-[#00BC7D]">Core.</span>
               </h1>
               <p className="text-zinc-500 dark:text-zinc-400 font-medium max-w-xl text-sm sm:text-base mx-auto md:mx-0 leading-relaxed">
-                Monitor your academic trajectory, track mastery across subjects, and access classified repository nodes.
+                Track your progress, mark topics done, and browse notes for each subject.
               </p>
           </div>
         </div>
@@ -354,15 +355,15 @@ export default function CurriculumPage() {
         </div>
         
         <div className="flex flex-col sm:flex-row gap-4">
-          <CustomSelect label="Branch / Protocol" placeholder="All Branches" value={branchId}
+          <CustomSelect label="Branch" placeholder="All Branches" value={branchId}
             onChange={(val: any) => { setBranchId(val ? Number(val) : ""); setSubjectId(""); }}
             options={taxonomy.branches.map((b: any) => ({ label: b.code, value: b.id }))}
           />
-          <CustomSelect label="Phase / Semester" placeholder="All Semesters" value={semesterId}
+          <CustomSelect label="Semester" placeholder="All Semesters" value={semesterId}
             onChange={(val: any) => { setSemesterId(val ? Number(val) : ""); setSubjectId(""); }}
-            options={taxonomy.semesters.map((s: any) => ({ label: `Phase 0${s.semester_number}`, value: s.id }))}
+            options={taxonomy.semesters.map((s: any) => ({ label: `Semester ${s.semester_number}`, value: s.id }))}
           />
-          <CustomSelect label="Target / Subject" placeholder="All Subjects" value={subjectId}
+          <CustomSelect label="Subject" placeholder="All Subjects" value={subjectId}
             onChange={(val: any) => setSubjectId(val ? Number(val) : "")}
             options={filteredTaxonomySubjects.map((sub: any) => ({ label: sub.course_title, value: sub.id }))}
             disabled={!branchId || !semesterId}
@@ -375,14 +376,14 @@ export default function CurriculumPage() {
         {(!branchId || !semesterId) ? (
           <div className="bg-white/50 dark:bg-zinc-950/30 backdrop-blur-sm border-2 border-dashed border-zinc-300 dark:border-zinc-800 rounded-[2.5rem] p-16 flex flex-col items-center justify-center text-center min-h-[350px] animate-in fade-in">
             <div className="w-24 h-24 bg-zinc-100 dark:bg-zinc-900 rounded-[2rem] flex items-center justify-center mb-8 shadow-inner"><Filter className="w-10 h-10 text-zinc-400" /></div>
-            <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-zinc-100 mb-3 tracking-tight">Parameters Required</h2>
-            <p className="text-base text-zinc-500 max-w-md leading-relaxed">Establish your operational Branch and Phase above to decrypt the curriculum nodes.</p>
+            <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-zinc-100 mb-3 tracking-tight">Select your branch & semester</h2>
+            <p className="text-base text-zinc-500 max-w-md leading-relaxed">Choose your branch and semester above to see your subjects and resources.</p>
           </div>
         ) : filteredCurriculum.length === 0 ? (
           <div className="bg-white/50 dark:bg-zinc-950/30 backdrop-blur-sm border border-zinc-200 dark:border-zinc-800 rounded-[2.5rem] p-16 flex flex-col items-center justify-center text-center min-h-[350px]">
             <div className="w-24 h-24 bg-zinc-100 dark:bg-zinc-900 rounded-[2rem] flex items-center justify-center mb-8"><BookOpen className="w-10 h-10 text-zinc-400" /></div>
-            <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-zinc-100 mb-3 tracking-tight">No Active Nodes</h2>
-            <p className="text-base text-zinc-500 max-w-md leading-relaxed">No operational subjects discovered matching the current filter parameters.</p>
+            <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-zinc-100 mb-3 tracking-tight">No subjects found</h2>
+            <p className="text-base text-zinc-500 max-w-md leading-relaxed">No subjects match your current filters. Try changing the branch or semester.</p>
           </div>
         ) : (
           filteredCurriculum.map((subject) => {
@@ -408,7 +409,7 @@ export default function CurriculumPage() {
                   <div className="flex-1 min-w-0 relative z-10">
                     <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-3">
                       <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">{subject.code}</span>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{subject.completedSubjectTopics} / {subject.totalSubjectTopics} Synced</span>
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{subject.completedSubjectTopics} / {subject.totalSubjectTopics} completed</span>
                     </div>
                     <h2 className={cn("text-xl sm:text-2xl md:text-3xl font-black tracking-tight truncate transition-colors duration-300", isExpanded ? "text-zinc-900 dark:text-white" : "text-zinc-800 dark:text-zinc-100")}>
                         {subject.title}
@@ -418,7 +419,7 @@ export default function CurriculumPage() {
                   <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto shrink-0 mt-2 sm:mt-0 relative z-10">
                     <div className="w-full sm:w-40 flex-1 sm:flex-none">
                       <div className="flex justify-between items-end mb-2">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Sync Level</span>
+                        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Progress</span>
                         <span className="text-xs font-black tabular-nums text-zinc-900 dark:text-zinc-100">{subject.progress}%</span>
                       </div>
                       <div className="h-2 w-full bg-zinc-100 dark:bg-zinc-900 rounded-full overflow-hidden shadow-inner border border-zinc-200/50 dark:border-zinc-800/50">
@@ -449,14 +450,14 @@ export default function CurriculumPage() {
                         
                         <div className="mb-5 flex items-center gap-2">
                             <Layers className="w-4 h-4 text-[#00BC7D]" />
-                            <span className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500">Syllabus Matrix</span>
+                            <span className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500">Units & Topics</span>
                         </div>
                         
                         {/* EXPANDED GRID */}
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-10">
                           {subject.units.length === 0 ? (
                             <div className="col-span-full p-8 border border-dashed border-zinc-300 dark:border-zinc-800 rounded-2xl text-center text-zinc-500 text-sm font-semibold">
-                                No units configured for this vector.
+                             No units have been added for this subject yet.
                             </div>
                           ) : (
                             subject.units.map((unit: any) => {
@@ -471,7 +472,7 @@ export default function CurriculumPage() {
                                   <div className="flex items-center justify-between mb-5 pb-4 border-b border-zinc-200/50 dark:border-zinc-800/50">
                                     <div>
                                       <p className="text-sm font-black text-zinc-900 dark:text-zinc-100">{unit.title}</p>
-                                      <p className="text-[10px] font-black uppercase tracking-[0.15em] text-[#00BC7D] mt-1.5">Module 0{unit.number}</p>
+                                       <p className="text-[10px] font-black uppercase tracking-[0.15em] text-[#00BC7D] mt-1.5">Unit {unit.number}</p>
                                     </div>
                                     {isUnitComplete ? (
                                       <CheckCircle2 className="w-6 h-6 text-[#00BC7D]" />
@@ -485,7 +486,7 @@ export default function CurriculumPage() {
                                   {/* Topics Checkbox List */}
                                   <div className="space-y-1">
                                     {unit.topics.length === 0 ? (
-                                      <p className="text-xs text-zinc-500 italic px-2">No topic fragments extracted.</p>
+                                       <p className="text-xs text-zinc-500 italic px-2">No topics listed for this unit.</p>
                                     ) : (
                                       unit.topics.map((topic: any) => (
                                         <div 
@@ -517,7 +518,7 @@ export default function CurriculumPage() {
 
                         <div className="mb-5 flex items-center gap-2">
                             <Folder className="w-4 h-4 text-[#00BC7D]" />
-                            <div className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500">Repository Archives</div>
+                            <div className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500">Notes & Files</div>
                         </div>
                         <SubjectResources subjectId={subject.rawId || parseInt(subject.id)} />
 

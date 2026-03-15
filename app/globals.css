@@ -200,3 +200,16 @@
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #009d69;
 }
+
+/* ── KaTeX Math Rendering ── */
+/* Block display math: allow horizontal scroll on small screens */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+}
+/* Inherit text colour so math works in both light & dark mode */
+.katex {
+  color: inherit;
+  font-size: 1em;
+}
